@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useData, useServices, useSyncState } from "../lib/app-context.tsx";
@@ -177,6 +178,8 @@ function failureMessage(failed: number, reason?: string): string {
 
 export function Dashboard() {
   const data = useData();
+  const [experimental, setExperimental] = useState(() => { try { return localStorage.getItem("gigsy-dashboard-experimental") === "1"; } catch { return false; } });
+  const reducedMotion = useReducedMotion();
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]["key"]>("90");
   const days = WINDOWS.find((w) => w.key === windowKey)?.days ?? null;
 
@@ -207,6 +210,7 @@ export function Dashboard() {
     <>
       <AppHeader title="Dashboard" />
       <main className="mx-auto max-w-lg space-y-4 p-4">
+        <div className="flex items-center justify-between gap-2"><span className="text-xs text-slate-500">Dashboard style</span><Button variant="soft" data-testid="dashboard-experimental" aria-pressed={experimental} onClick={() => { const next = !experimental; setExperimental(next); try { localStorage.setItem("gigsy-dashboard-experimental", next ? "1" : "0"); } catch {} }}>{experimental ? "Experimental · on" : "Try experimental"}</Button></div>
         {/* fast capture — the product's front door */}
         <div className="flex gap-3">
           <ButtonLink to="/capture" size="lg" className="flex-1">
@@ -249,12 +253,12 @@ export function Dashboard() {
             {/* Hero metric full-width (money amounts never clip on
                 narrow phones), supporting tiles in halves. */}
             <div className="space-y-3">
-              <Tile
-                label="Unpaid — waiting on clients"
-                value={formatMoney(summary.data.unpaidCents)}
-                tone="warn"
-                testId="tile-unpaid"
-              />
+              {experimental ? <motion.section initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : .25 }} className="rounded-2xl bg-[#173c52] p-5 text-white shadow-sm" data-testid="tile-unpaid">
+                <p className="text-sm text-slate-200">Unpaid — waiting on clients</p>
+                <motion.p key={summary.data.unpaidCents} initial={reducedMotion ? false : { y: 4, opacity: .65 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : .25 }} className="mt-2 break-words text-3xl font-bold tabular-nums">{formatMoney(summary.data.unpaidCents)}</motion.p>
+                <p className="mt-3 text-xs text-slate-200">{summary.data.unpaidJobs.length} outstanding jobs</p>
+                <div className="mt-4 border-t border-white/20 pt-3"><p className="text-xs text-slate-200">Expected · {WINDOWS.find(w => w.key === windowKey)?.label}</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatMoney(summary.data.expectedCents)}</p></div>
+              </motion.section> : <Tile label="Unpaid — waiting on clients" value={formatMoney(summary.data.unpaidCents)} tone="warn" testId="tile-unpaid" />}
               <div className="grid grid-cols-2 gap-3">
                 <Tile
                   label="Expected"
