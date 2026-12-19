@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useData, useSyncState } from "../lib/app-context.tsx";
@@ -106,8 +106,15 @@ export function Gigs() {
     update(patch);
   }
 
+  const [schedule, setSchedule] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const weekStart = new Date(selectedDay.getFullYear(), selectedDay.getMonth(), selectedDay.getDate() - (selectedDay.getDay()+6)%7);
+  const week = Array.from({length:7}, (_, i) => new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()+i));
+  const sameDay = (ms: number | null, day: Date) => ms !== null && new Date(ms).toDateString() === day.toDateString();
+  const shiftWeek = (delta: number) => setSelectedDay(d => new Date(d.getFullYear(),d.getMonth(),d.getDate()+delta*7));
   const all = gigs.data ?? [];
   const visible = applyGigFilters(all, filters, clientName, Date.now());
+  const displayed = schedule ? visible.filter(g => sameDay(g.dateTime, selectedDay)).sort((a,b)=>(a.dateTime ?? 0)-(b.dateTime ?? 0)) : visible;
 
   // "…" while the clients are still loading. "No client" is a claim,
   // and for a gig that has one it is the wrong claim.
@@ -120,6 +127,8 @@ export function Gigs() {
     <>
       <AppHeader title="Gigs" />
       <main className="mx-auto max-w-lg space-y-3 p-4">
+        <div className="flex gap-2" aria-label="Gig view"><button type="button" className="min-h-11 flex-1 rounded-xl border px-3" aria-pressed={!schedule} onClick={()=>setSchedule(false)}>List</button><button type="button" className="min-h-11 flex-1 rounded-xl border px-3" aria-pressed={schedule} onClick={()=>setSchedule(true)}>Schedule</button></div>
+        {schedule && <section className="rounded-2xl border bg-white p-3" aria-label="Weekly schedule"><div className="flex items-center justify-between gap-2"><button type="button" className="min-h-11 min-w-11" aria-label="Previous week" onClick={()=>shiftWeek(-1)}>‹</button><strong>{weekStart.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</strong><button type="button" className="min-h-11 min-w-11" aria-label="Next week" onClick={()=>shiftWeek(1)}>›</button></div><div className="grid grid-cols-7 gap-1">{week.map(day=><button type="button" key={day.toDateString()} aria-pressed={day.toDateString()===selectedDay.toDateString()} aria-label={day.toDateString()} onClick={()=>setSelectedDay(day)} className={`min-h-14 rounded-lg text-xs ${day.toDateString()===selectedDay.toDateString()?"bg-[#173c52] text-white":"bg-slate-100 text-slate-800"}`}><span className="block">{day.toLocaleDateString(undefined,{weekday:"short"})}</span><strong className="block text-base">{day.getDate()}</strong><span className="block">{visible.filter(g=>sameDay(g.dateTime,day)).length} gigs</span></button>)}</div><p className="mt-3 text-sm text-slate-600">{selectedDay.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})}</p>{!gigs.isPending && !gigs.isError && displayed.length===0 && <p className="text-sm text-slate-500">No gigs matching your filters on this date.</p>}</section>}
         {gigs.isPending && <ListSkeleton />}
         {gigs.isError && (
           <p className="text-sm text-red-600">Couldn't load gigs — pull to retry.</p>
@@ -169,7 +178,7 @@ export function Gigs() {
             while the user is looking at an empty state. `space-y-3`
             moves onto the wrapper so the rows keep the spacing <main>
             was giving them. */}
-        {visible.length > 0 && (
+        {displayed.length > 0 && (
           <div className="space-y-3" data-testid="gig-list">
             {/* The row itself is components/GigRow.tsx now, shared with
                 the gig picker — see that file's header for why one row
@@ -177,7 +186,7 @@ export function Gigs() {
                 the client name as THIS screen knows it (the "…" while
                 clients load is its call, not the row's), and whether
                 the outbox still holds the gig. */}
-            {visible.map((gig) => (
+            {displayed.map((gig) => (
               <GigRow
                 key={gig.id}
                 gig={gig}
