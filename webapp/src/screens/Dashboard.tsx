@@ -178,7 +178,7 @@ function failureMessage(failed: number, reason?: string): string {
 
 export function Dashboard() {
   const data = useData();
-  const [experimental, setExperimental] = useState(() => { try { return localStorage.getItem("gigsy-dashboard-experimental") === "1"; } catch { return false; } });
+  const [experimental, setExperimental] = useState(() => { try { return localStorage.getItem("gigsy-dashboard-style-v2") !== "classic"; } catch { return false; } });
   const reducedMotion = useReducedMotion();
   const [windowKey, setWindowKey] = useState<(typeof WINDOWS)[number]["key"]>("90");
   const days = WINDOWS.find((w) => w.key === windowKey)?.days ?? null;
@@ -210,7 +210,7 @@ export function Dashboard() {
     <>
       <AppHeader title="Dashboard" />
       <main className="mx-auto max-w-lg space-y-4 p-4">
-        <div className="flex items-center justify-between gap-2"><span className="text-xs text-slate-500">Dashboard style</span><Button variant="soft" data-testid="dashboard-experimental" aria-pressed={experimental} onClick={() => { const next = !experimental; setExperimental(next); try { localStorage.setItem("gigsy-dashboard-experimental", next ? "1" : "0"); } catch {} }}>{experimental ? "Experimental · on" : "Try experimental"}</Button></div>
+        <div className="flex items-center justify-between gap-2"><span className="text-xs text-slate-500">Dashboard style</span><Button variant="soft" data-testid="dashboard-experimental" aria-pressed={experimental} onClick={() => { const next = !experimental; setExperimental(next); try { localStorage.setItem("gigsy-dashboard-style-v2", next ? "modern" : "classic"); } catch {} }}>{experimental ? "Modern · on" : "Switch to modern"}</Button></div>
         {/* fast capture — the product's front door */}
         <div className="flex gap-3">
           <ButtonLink to="/capture" size="lg" className="flex-1">
