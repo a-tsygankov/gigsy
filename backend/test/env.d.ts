@@ -32,3 +32,13 @@ declare module "cloudflare:test" {
     FEEDBACK_FROM: string;
   }
 }
+
+// Vite's import.meta.glob, which the workers pool resolves at build
+// time (it has no `fs`). Declared here rather than pulling in
+// vite/client's types, which would also add DOM-flavoured globals.
+interface ImportMeta {
+  glob(
+    pattern: string,
+    options?: { query?: string; import?: string; eager?: boolean },
+  ): Record<string, unknown>;
+}

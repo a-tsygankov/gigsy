@@ -85,6 +85,10 @@ jobs:
 
       # Wrangler tracks applied migrations in d1_migrations — no
       # continue-on-error tolerance loop needed.
+      # gigsy-db also holds gigsy-analytics' analytics_* tables, which
+      # that repo migrates with its own tracker
+      # (analytics_d1_migrations); this step only ever applies
+      # gigsy's own backend/migrations.
       - name: Apply D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY }}

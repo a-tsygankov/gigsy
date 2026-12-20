@@ -8,6 +8,15 @@ compatibility_flags = ["nodejs_compat"]
 #   wrangler d1 create gigsy-db
 #   wrangler r2 bucket create gigsy-receipts
 
+# gigsy-db is SHARED. Since Dec 2026 the gigsy-analytics console
+# keeps its own tables here too — analytics_users,
+# analytics_refresh_tokens, analytics_feedback_reviews and its own
+# migration tracker analytics_d1_migrations — after its separate
+# database was retired to free a D1 slot. That repo creates and
+# migrates them; gigsy never touches anything named analytics_*
+# (test/shared-db-ownership.test.ts), and its own migrations stay in
+# the default d1_migrations tracker. Do not add an analytics_ table
+# here, and do not drop or rename tables you do not recognise.
 [[d1_databases]]
 binding = "DB"
 database_name = "gigsy-db"
